@@ -47,3 +47,8 @@ Key expires one year from this date, so 2027-11-15. Pipeline will fail with an a
 ## 2026-11-15: Using Neon which hosts postgres instead of Supabase
 Just because its simply, supabase offers more security and authentication which isnt needed for us. 
 Choosing pooled route over direct because we reconnect every hour so we dont have redunant rerouting.
+
+## 2026-11-16 Checking if Action is scheduling properly: isn't
+We wanted hourly but we got irregular run time such 5 and 7 hours apart.
+Documented github behaviour as schedule workflows are best effort and delayed or dropped based on current load.
+Changing fetch window from 6 to 24 to cover all rows and have no gaps.

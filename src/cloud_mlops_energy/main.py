@@ -99,7 +99,7 @@ def main():
     create_table()
 
     end = datetime.now(NEM_TZ).replace(tzinfo=None)
-    start = end - timedelta(hours=6)
+    start = end - timedelta(days=7)
 
     records = fetch_prices(start, end)
     count = store_prices(records)
