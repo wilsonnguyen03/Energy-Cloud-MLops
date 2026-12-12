@@ -52,3 +52,21 @@ Choosing pooled route over direct because we reconnect every hour so we dont hav
 We wanted hourly but we got irregular run time such 5 and 7 hours apart.
 Documented github behaviour as schedule workflows are best effort and delayed or dropped based on current load.
 Changing fetch window from 6 to 24 to cover all rows and have no gaps.
+Our 7 day window really allowed for the actions to survive while i was inactive.
+
+
+## 2026-12-12 SA1 price prediction - precisely one hour ahead
+Chose this amongst the other states because it was most volatile with alot of negative intervals, roughly 28% of the time negative. 
+This means theres more capital gains potential. Victoria was close with 23$ but lower max price and min price.
+1 hour ahead prediction means 12 interval because data is in 5 minutes ranges. Given t time, we want to predict t + 12.
+
+## 2026-12-12 Persistance
+Used for time-series data as a base line. Hypothesis : the price in one hour will be exactly the price right now.... No model used. 
+Current value is carried forward,  t = t-12. Measure the error (MAE and RMSE) between these values to get benchmark.
+We aim to beat this.
+
+## 2026-12-12 Train/test split
+Train on old, test on new. No shuffling, we dont want to leak future information for the model to 'learn'.
+
+## 2026-12-12 Error calculation
+MAE because of the negative interval. RMSE to punish large errors or difference between prediction and actual value. 
