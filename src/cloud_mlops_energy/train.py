@@ -4,6 +4,9 @@ import pandas as pd
 import psycopg2
 from dotenv import load_dotenv
 
+from pathlib import Path
+import joblib
+
 load_dotenv()
 
 FEATURES = [
@@ -83,6 +86,17 @@ def train_model(X, y):
     )
     model.fit(X, y)
     return model
+
+MODEL_DIR = Path("models")
+
+
+def save_model(model, name="model.pkl"):
+    """Write a trained model to disk."""
+    MODEL_DIR.mkdir(exist_ok=True)
+    path = MODEL_DIR / name
+    joblib.dump(model, path)
+    return path
+
 if __name__ == "__main__":
     df = load_prices()
     df = build_features(df)
@@ -113,3 +127,5 @@ if __name__ == "__main__":
     print(y_train.describe())
     print("\nval target:")
     print(y_val.describe())
+    path = save_model(model)
+    print(f"\nsaved model to {path}")
