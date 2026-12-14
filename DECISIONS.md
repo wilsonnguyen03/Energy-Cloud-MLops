@@ -70,3 +70,54 @@ Train on old, test on new. No shuffling, we dont want to leak future information
 
 ## 2026-12-12 Error calculation
 MAE because of the negative interval. RMSE to punish large errors or difference between prediction and actual value. 
+
+## 2026-12-13 what I found:
+Persistence is reasonable most of the time. Off by roughly 41 dollars per megawatt hour on a typical interval, which against prices averaging 71 is not great but not absurd.
+
+Persistence is catastrophic during spikes. When the price jumps from 100 to 15,000 in five minutes, "assume it stays the same" is wrong by 14,900, and no amount of being right the rest of the time compensates.
+
+## 2026-12-14: Chronological 70/15/15 split, and its seasonal limitation
+
+Split: train = oldest 70%, validation = next 15%, test = newest 15%, by row
+position, never shuffled. Percentages rather than fixed dates so the split
+moves forward automatically as the pipeline keeps collecting.
+
+Shuffling is excluded: adjacent 5-minute intervals are nearly identical, so a
+random split would put 14:05 in training and 14:00 in test, leaking the answer
+and producing a fake score.
+
+Known limitation, found by evaluating the persistence baseline on all three
+sets:
+
+  Set    MAE     RMSE    ratio
+  train  46.29   586.48  12.7
+  val    20.82    51.38   2.5
+  test   39.61   124.18   3.1
+
+The train period (Nov 2025 to Aug 2026) contains a full Australian summer,
+when demand spikes drive extreme prices. Validation and test (Aug to Dec 2026)
+cover late winter and spring, the mildest months. So the extreme eventss sit
+almost entirely in training, and reported test error understates performance
+under the conditions that actually matter.
+
+Consequence worth watching: summer begins now. The live pipeline is collecting
+data from conditions no evaluation set contains, which is a real distribution
+shift the drift monitoring should detect.
+
+Fix deferred: rolling-origin cross-validation, training and evaluating over
+several windows so every season appears in evaluation. Not done now because it
+requires multiple training runs and the baseline does not justify it yet.
+Logged as a research-track item.
+
+## 2026-12-14: Metrics shift as the dataset grows
+
+Percentage-based splits move as the pipeline collects data. Persistence test
+MAE read 39.61 one evening and 39.72 the next morning with no code change,
+because the 85% boundary had moved.
+
+Consequence: scores from different runs are not comparable, since they are
+computed on different rows. Any model comparison must happen within a single
+run on the same data.
+
+This is why champion/challenger promotion evaluates both models on one shared
+window rather than comparing stored scores from different days.
