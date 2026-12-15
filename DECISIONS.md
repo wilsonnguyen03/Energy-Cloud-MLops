@@ -121,3 +121,21 @@ run on the same data.
 
 This is why champion/challenger promotion evaluates both models on one shared
 window rather than comparing stored scores from different days.
+
+## 2026-12-15: Promotion requires a strict improvement
+
+Champion and challenger are scored on the same validation window in the same
+run. The challenger replaces the champion only if it is strictly better on
+val MAE. Ties go to the incumbent.
+
+Deliberate: versions trained days apart on near-identical data score within
+noise of each other. Promoting on any non-inferior result would churn the
+deployed model constantly on random variation.
+
+Observed 2026-12-15: v5 scored 18.689 against champion v3 on the same window
+and was rejected. Correct behaviour.
+
+Also observed: metrics shift as data grows. Persistence val MAE moved 20.878
+to 21.076 between runs while model val MAE moved 18.378 to 18.689. Both moved
+together, so the window got harder rather than the model getting worse. This
+is why persistence is logged alongside the model on every run.
