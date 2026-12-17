@@ -116,6 +116,7 @@ import lightgbm as lgb
 def train_model(X, y):
     """Train a gradient boosting regressor."""
     model = lgb.LGBMRegressor(
+        objective="mae",
         n_estimators=500,
         learning_rate=0.05,
         random_state=42,
