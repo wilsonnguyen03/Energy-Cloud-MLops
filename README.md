@@ -52,7 +52,7 @@ Forecasting SA1 price 1 hour ahead (12 dispatch intervals), evaluated on a chron
 | Model | Val MAE | Val RMSE |
 |---|---|---|
 | Persistence baseline | 20.86 | 51.36 |
-| LightGBM, squared-error objective | 21.64 | — |
+| LightGBM, squared-error objective | 21.64 | 54.65 |
 | **LightGBM, MAE objective** | **18.31** | **40.49** |
 
 **12.2% better MAE and 21.2% better RMSE than persistence.**

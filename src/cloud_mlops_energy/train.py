@@ -77,7 +77,7 @@ def  build_features(df):
     df['lag_1h'] = df['price'].shift(12)
     df['lag_24h'] = df['price'].shift(288)
     df['hour'] = df['interval_ts'].dt.tz_convert("Australia/Brisbane").dt.hour 
-    df['day'] = df['interval_ts'].dt.tz_convert("Australia/Brisbane").dt.dayofweek
+    df['day'] = df['interval_ts'].dt.tz_convert("Australia/Brisbane").dt.day_of_week
     df['roll_mean_1h'] = df['price'].rolling(12).mean()
     df['roll_mean_24h'] = df['price'].rolling(288).mean()
     df['roll_std_1h'] = df['price'].rolling(12).std()
@@ -116,7 +116,6 @@ import lightgbm as lgb
 def train_model(X, y):
     """Train a gradient boosting regressor."""
     model = lgb.LGBMRegressor(
-        objective="mae",
         n_estimators=500,
         learning_rate=0.05,
         random_state=42,
