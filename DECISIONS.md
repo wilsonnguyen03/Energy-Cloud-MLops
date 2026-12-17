@@ -139,3 +139,28 @@ Also observed: metrics shift as data grows. Persistence val MAE moved 20.878
 to 21.076 between runs while model val MAE moved 18.378 to 18.689. Both moved
 together, so the window got harder rather than the model getting worse. This
 is why persistence is logged alongside the model on every run.
+
+## 2026-12-15: Battery parameters for the arbitrage layer
+
+CAPACITY_MWH = 2.0        total storage
+MAX_POWER_MW = 1.0        max charge/discharge rate
+ROUND_TRIP_EFF = 0.88     energy out divided by energy in
+DEGRADATION_COST = 10.0   $/MWh of throughput
+INTERVAL_HOURS = 5/60     NEM dispatch interval
+
+Capacity and power: 2 MWh at 1 MW gives a two-hour duration unit, the most
+common configuration for grid batteries in the NEM. Duration matters more
+than absolute size, since the results scale linearly with capacity.
+
+Round-trip efficiency: 88% is in the normal range for lithium-ion grid
+storage. Energy is lost to heat in both conversion directions. Applied once
+on discharge rather than split across both legs, which is simpler and
+arithmetically equivalent.
+
+Degradation: batteries have a finite cycle life, so every MWh moved consumes
+some of the asset. Charging a free interval is not actually free. Without
+this cost the optimiser would cycle constantly for tiny margins.
+$10/MWh is a rough order-of-magnitude figure, not a sourced number.
+
+All five are assumptions, not measurements. Results are indicative of the
+strategy rather than a revenue forecast for a real asset.
