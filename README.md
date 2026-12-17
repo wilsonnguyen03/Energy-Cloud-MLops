@@ -47,17 +47,42 @@ I also wanted a project where the model was the easy part. Most of the work here
 
 ## Results
 
-Forecasting SA1 price 1 hour ahead (12 dispatch intervals), evaluated on a chronological validation split.
+### Forecasting
+
+Predicting SA1 price 1 hour ahead (12 dispatch intervals), on a chronological
+validation split.
 
 | Model | Val MAE | Val RMSE |
 |---|---|---|
-| Persistence baseline | 20.86 | 51.36 |
-| LightGBM, squared-error objective | 21.64 | 54.65 |
-| **LightGBM, MAE objective** | **18.31** | **40.49** |
+| Persistence baseline | 20.88 | 51.40 |
+| LightGBM, squared-error objective | 22.23 | 54.65 |
+| **LightGBM, MAE objective** | **18.38** | **40.75** |
 
-**12.2% better MAE and 21.2% better RMSE than persistence.**
+12.0% better MAE and 20.7% better RMSE than persistence. The middle row is the
+first model I trained, and it lost to the baseline. See [RESEARCH.md](RESEARCH.md)
+for why the objective was the cause.
 
-The middle row matters. With the default squared-error objective the model *lost* to persistence. See [the L1/L2 experiment](RESEARCH.md).
+### Battery arbitrage
+
+A 2 MWh / 1 MW battery dispatched against the forecasts over the held-out test set:
+17,105 intervals, 59.4 days, never seen during training.
+
+| Policy | Revenue | Per day | Trades | $/trade |
+|---|---|---|---|---|
+| Forecast-driven | $9,455.31 | $159.20 | 1,502 | $6.30 |
+| **Naive (clock-based)** | **$9,670.28** | **$162.82** | 2,993 | $3.23 |
+
+**The naive policy wins by 2.2%.** It ignores the model entirely and runs on a
+clock: charge 10:00 to 15:59, discharge 18:00 to 21:59, with hours derived from
+training data only.
+
+The forecast policy earns nearly twice as much per trade but makes half as many,
+because a 1-hour-ahead forecast cannot see the 6-hour midday-to-evening spread that
+is the bread and butter of this market.
+
+I am reporting this rather than tuning until the model wins. The full diagnosis,
+including a wrong first explanation that cost 86% of the apparent gap, is in
+[RESEARCH.md](RESEARCH.md).
 
 ### Battery arbitrage
 

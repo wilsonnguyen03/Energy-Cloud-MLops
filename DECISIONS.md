@@ -164,3 +164,74 @@ $10/MWh is a rough order-of-magnitude figure, not a sourced number.
 
 All five are assumptions, not measurements. Results are indicative of the
 strategy rather than a revenue forecast for a real asset.
+
+## 2026-12-17 — Battery arbitrage layer
+
+**Why build it at all.** The model's output was "val MAE 18.38", which nobody can
+judge. Dispatching a simulated battery against the forecasts converts that into
+dollars, which anyone can judge. It also tests the forecast honestly: a model can
+have good MAE and still be useless for dispatch if it misses the turning points,
+which is where the money is.
+
+**Battery spec: 2 MWh, 1 MW, 88% round trip, $10/MWh degradation.** A 2-hour
+battery is the common grid-scale configuration. The efficiency and degradation
+figures are representative rather than taken from a specific product. They are not
+precise, and their job is to stop the policy trading on gaps too small to cover
+real costs.
+
+**Physics separated from policy.** `step()` applies the rules and has no opinions.
+`decide()` chooses the action. Keeping them apart means the forecast policy and the
+naive benchmark run through identical physics, so any difference in result is down
+to the policy and nothing else.
+
+**Full-rate dispatch only.** The policy picks a direction, never a quantity. The
+amount is always `min(power limit, space available)`. Choosing a rate is a separate
+problem from choosing a direction, and v1 does not attempt it.
+
+**Efficiency applied entirely on discharge.** Real losses happen on both legs. A
+more careful model takes the square root of 0.88 on each. Lumping it onto discharge
+gives the same round-trip answer with one less thing to explain.
+
+**Break-even computed per price level, not a flat threshold.** Degradation is a
+flat $20 per round trip. Efficiency is a percentage, so its cost grows with the
+price. The required gap is $22.73 at $0, $29.55 at $50, and $63.64 at $300. A
+single threshold would be far too permissive at high prices, which is exactly where
+the losses would be largest.
+
+**Minimum profit margin of $18/MWh, set to the forecast's validation MAE.** At $50
+the break-even gap is $29.55, so the typical forecast error is about two thirds of
+the gap being traded on. A trade with $5 expected profit is a coin flip with
+transaction costs. Requiring expected profit to clear the forecast error means only
+acting when the signal exceeds the noise. The backtest will settle whether $18 is
+the right value.
+
+**Charge checked before discharge when both clear.** Both directions can be
+profitable at once, but only at deeply negative prices where multiplying by 0.88
+turns a loss into a gain. At -$1000 both come out near +$100/MWh. Charging is
+checked first because it leaves the battery able to sell into a later spike. SA1 is
+negative 28% of intervals, so this is not hypothetical.
+
+**Naive benchmark hours taken from the data, not from intuition.** The obvious
+benchmark is "charge overnight, sell into the evening peak". The data says
+overnight is not cheap: midnight to 5am averages $77 to $87, while 1pm averages
+$8.84 and is negative 58% of intervals. Rooftop solar has moved the trough to the
+middle of the day. The benchmark charges 10:00 to 15:59 and discharges 18:00 to
+21:59, which earns about $207 on an average day, roughly $75,000 a year. A
+benchmark that charged overnight would have been easy to beat and would have
+flattered the model for no reason.
+
+**One cycle a day is the ceiling here.** The overnight-to-morning trade looks
+tempting but does not clear: charging at 3am ($76.82) needs a sale above $110.02,
+and the 7am peak is $96.85. The benchmark idling 14 hours a day is correct, not a
+gap. The forecast policy is not restricted to windows, so catching irregular spikes
+is where it can win.
+
+**Backtest runs on the test set.** The chronological test split has been computed
+and deliberately never used since training began. This is what it was reserved for.
+
+**Backtest counts actions separately and reports final state of charge.** Charges
+and discharges should roughly balance, since every MWh in has to come back out. A
+large imbalance means the battery is filling up and getting stuck, which a single
+combined trade count would hide. Final state of charge matters because energy left
+in the battery was paid for and never sold, so a non-zero ending distorts the
+comparison.

@@ -59,3 +59,75 @@ Kept objective="mae". The right objective depends on the regime: in volatile
 conditions L2's spike sensitivity earns its keep, in calm conditions it is
 pure cost. Worth revisiting when summer data arrives and the live period
 becomes volatile.
+
+## 2026-12-17 — Arbitrage backtest, and a wrong diagnosis
+
+**Setup.** Two battery dispatch policies over the held-out test set, 17,105
+intervals of SA1 prices covering 59.4 days. The forecast policy trades on the
+champion model's 1-hour-ahead prediction. The naive policy ignores the model and
+runs on a clock: charge 10:00 to 15:59, discharge 18:00 to 21:59, with hours taken
+from the observed average price by hour.
+
+**First result: naive won by 20.6%.** $9,624.74 against $7,638.44.
+
+**My first diagnosis was wrong.** I concluded the forecast horizon did not match
+the trade horizon: the model predicts 1 hour ahead, while the profitable duck-curve
+trade (buy near $8.84 at 1pm, sell near $200.76 at 7pm) is six hours wide, so the
+policy was structurally blind to the best trade of each day. The story was
+plausible and internally consistent, and I was fairly confident in it.
+
+**Then I swept MIN_PROFIT_MARGIN, which was one line and one minute.**
+
+| margin | revenue   | trades | $/trade | end soc | vs naive |
+|--------|-----------|--------|---------|---------|----------|
+| $18    | $7,638.44 |    819 |   $9.33 |   0.333 |   79.4%  |
+| $5     | $8,677.32 |  1,250 |   $6.94 |   0.583 |   90.2%  |
+| $0     | $9,341.46 |  1,502 |   $6.22 |   1.250 |   97.1%  |
+| naive  | $9,624.74 |  2,993 |   $3.22 |   0.500 |  100.0%  |
+
+Monotonic. At zero margin the gap falls from $1,986.30 to $283.28, so **the margin
+I set was responsible for 86% of the shortfall I had attributed to the forecast
+horizon.**
+
+**Why the margin was wrong.** I set it to $18 to match the model's validation MAE,
+reasoning that trading on an expected profit smaller than the typical forecast
+error is trading on noise. That reasoning does not hold. If the forecast is roughly
+unbiased, errors cancel across many trades, so a trade with positive expected
+profit has positive expected value regardless of variance. The correct threshold is
+zero. The 683 extra trades unlocked by dropping from $18 to $0 earned $2.49 each on
+average, which is what an unbiased forecast predicts.
+
+**Lesson.** Test the cheap one-line hypothesis before accepting the elegant
+structural one. The horizon explanation required rebuilding the target and
+retraining; the margin test required changing a single constant. I reached for the
+interesting answer first.
+
+**What is still unexplained: $283.28, or 2.9%.** Some of that is the forecast
+horizon, and the per-trade figures suggest the model is picking better trades
+($6.22 each against naive's $3.22) but far fewer of them (1,502 against 2,993),
+which is consistent with missing the daily cycle. But the gap is now small enough
+that I cannot attribute it confidently.
+
+**Caveat on the comparison, to fix before quoting any of these numbers.** The
+forecast policy ends holding 1.250 MWh of unsold energy and the naive policy ends
+holding 0.500 MWh. Both paid for that energy and never sold it, so both totals are
+understated, and the forecast policy is understated more. Valuing the leftover at
+the final price narrows the gap to somewhere between $159 and $258 depending on
+that price. The backtest now marks the final state of charge to market so this
+stops distorting the result.
+
+**Next.** Re-run with zero margin and end-of-run liquidation to get a clean number.
+Only then is the horizon question worth testing, by replacing the point target with
+future_max and future_min over the next 72 intervals.
+
+**Leak check on the naive benchmark.** Levels differ because the full-data query adds the Oct-Dec period, which is spring
+into summer. That deepens the midday trough ($8.84 against $14.11) and lowers the
+evening peak ($200.76 against $240.28), consistent with stronger solar and no
+winter heating demand. The block boundaries are unchanged, so the comparison
+stands.
+
+Caveat on the test period: 19 October to 17 December is spring into summer, when
+the duck curve is most pronounced. That is the naive policy's best season, since it
+harvests a wide and reliable daily spread. The 2.2% gap is therefore measured on
+terrain that favours the benchmark. Evaluating across a full seasonal cycle is
+needed before concluding the model adds no value.
