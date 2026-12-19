@@ -69,11 +69,12 @@ def load_prices(region="SA1"):
     conn.close()
     return df
 
-def  build_features(df):
+def  build_features(df, include_target=True):
     """Add columns of features to the dataframe: 1 hour ahead price (12 x 5 minute intervals). lag of 1 hour and 24 hour, hour and day of week aswell as 
     rolling average across 1 hour and 24 hour."""
     df = df.copy()
-    df['target'] = df['price'].shift(-12)
+    if include_target:
+        df['target'] = df['price'].shift(-12)
     df['lag_1h'] = df['price'].shift(12)
     df['lag_24h'] = df['price'].shift(288)
     df['hour'] = df['interval_ts'].dt.tz_convert("Australia/Brisbane").dt.hour 
