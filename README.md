@@ -7,7 +7,7 @@ Forecasts Australian electricity spot prices an hour ahead and uses those foreca
 
 **[Live dashboard](https://energy-cloud-mlops-g7h6eqp8dbck7djdmzfslv.streamlit.app/)**
 
-![dashboard](docs/dashboard.png)
+![dashboard](screenshots/dashboard.png)
 
 ---
 
