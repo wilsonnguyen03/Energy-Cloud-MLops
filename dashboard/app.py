@@ -230,7 +230,7 @@ def area_chart(df, value_col, title, height=210):
 
 # ---------- Header ----------
 
-st.markdown("### ⚡ NEM energy forecasting and battery arbitrage")
+st.markdown("### NEM energy forecasting and battery arbitrage")
 st.caption(
     "Five-minute spot prices from the Australian National Electricity Market, ingested hourly "
     "into cloud Postgres. A LightGBM model forecasts one hour ahead and is retrained nightly; "
